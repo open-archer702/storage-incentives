@@ -7,10 +7,19 @@ const func: DeployFunction = async function ({ deployments, getNamedAccounts }) 
   log('Setting Staking roles');
   // As currently we are reusing staking, and there is multisig wallet as ADMIN
   // we either need to add deployer temporarly as ADMIN or do this manually over multisig
-  const redisAddress = (await get('Redistribution')).address;
 
-  const redisRole = await read('StakeRegistry', 'REDISTRIBUTOR_ROLE');
-  await execute('StakeRegistry', { from: deployer }, 'grantRole', redisRole, redisAddress);
+  const redisAddress = (await get('Redistribution')).address;
+  const adminRole = await read('StakeRegistry', 'DEFAULT_ADMIN_ROLE');
+
+  if (await read('StakeRegistry', { from: deployer }, 'hasRole', adminRole)) {
+    const redisRole = await read('StakeRegistry', 'REDISTRIBUTOR_ROLE');
+    await execute('StakeRegistry', { from: deployer }, 'grantRole', redisRole, redisAddress);
+  } else {
+    log(
+      'DEPLOYER NEEDS TO HAVE ADMIN ROLE TO ASSIGN THE REDISTRIBUTION ROLE, PLEASE ASSIGN IT AND/OR GRANT ROLE MANUALLY'
+    );
+  }
+
   log('----------------------------------------------------');
 };
 
